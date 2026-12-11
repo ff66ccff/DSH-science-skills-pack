@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Project = (Get-Location).Path,
     [string]$ConfigPath = (Join-Path $HOME '.dsh\cordis.patch.yml'),
     [switch]$RemoveFiles

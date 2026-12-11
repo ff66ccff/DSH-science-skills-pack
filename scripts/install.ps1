@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   安装 DSH Science Skills Pack（58 个技能 + Biomolecular Structure Viewer MCP）。
 

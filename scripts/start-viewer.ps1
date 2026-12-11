@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Project = (Get-Location).Path,
     [int]$Port = 7793
 )
