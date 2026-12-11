@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  安装 DSH Science Skills Pack（50 个技能 + Biomolecular Structure Viewer MCP）。
+  安装 DSH Science Skills Pack（58 个技能 + Biomolecular Structure Viewer MCP）。
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
@@ -21,7 +21,7 @@ $Project = (Resolve-Path -LiteralPath $Project).Path
 $dshDir = Join-Path $Project '.dsh'
 $stateRoot = Join-Path $dshDir 'biomolecular-viewer'
 
-Write-Host "== DSH Science Skills Pack 1.0.0 =="
+Write-Host "== DSH Science Skills Pack 1.1.0 =="
 Write-Host "Project : $Project"
 Write-Host "Pack    : $packRoot"
 Write-Host ""

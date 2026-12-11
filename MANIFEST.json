@@ -1,11 +1,11 @@
 {
  "name": "dsh-science-skills-pack",
- "version": "1.0.0",
- "built": "2026-11-25",
+ "version": "1.1.0",
+ "built": "2026-12-11",
  "contents": {
-  "skills": 50,
-  "skillFiles": 373,
-  "bytes": 6725392
+  "skills": 58,
+  "skillFiles": 414,
+  "bytes": 7269360
  },
  "mcp": {
   "name": "biomolecular_structure_viewer",
@@ -88,6 +88,16 @@
    "valid": true
   },
   {
+   "dir": "citation_check_viewer",
+   "name": "citation-check-viewer",
+   "valid": true
+  },
+  {
+   "dir": "citation_checker",
+   "name": "citation-checker",
+   "valid": true
+  },
+  {
    "dir": "clinical_trials_database",
    "name": "clinical-trials-database",
    "valid": true
@@ -100,6 +110,16 @@
   {
    "dir": "credentials",
    "name": "credentials",
+   "valid": true
+  },
+  {
+   "dir": "curated_dataset_viewer",
+   "name": "curated-dataset-viewer",
+   "valid": true
+  },
+  {
+   "dir": "dataset_curator",
+   "name": "dataset-curator",
    "valid": true
   },
   {
@@ -173,6 +193,16 @@
    "valid": true
   },
   {
+   "dir": "map_ncbi_taxonomy",
+   "name": "map-ncbi-taxonomy",
+   "valid": true
+  },
+  {
+   "dir": "map_uberon",
+   "name": "map-uberon",
+   "valid": true
+  },
+  {
    "dir": "ncbi_sequence_fetch",
    "name": "ncbi-sequence-fetch",
    "valid": true
@@ -185,6 +215,16 @@
   {
    "dir": "opentargets_database",
    "name": "opentargets-database",
+   "valid": true
+  },
+  {
+   "dir": "paper_finder",
+   "name": "paper-finder",
+   "valid": true
+  },
+  {
+   "dir": "paper_processing",
+   "name": "paper-processing",
    "valid": true
   },
   {

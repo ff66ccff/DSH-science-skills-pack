@@ -111,3 +111,26 @@ tools/list → get_state, load_structure, highlight_region, annotate_region,
 - `conversationId` 固定为 `dsh`，所有会话共用一个视图状态。
 - 结构文件需放在 `APP_DATA_DIR/brain/dsh/`（工具以 workspace 源相对该目录解析）。
 - UI 依赖 CDN（jsdelivr / Google Fonts）加载 Mol*，离线环境会白屏。
+
+---
+
+# 其他两个 sidecar 查看器（1.1.0）
+
+1.1.0 新增的 `citation-check-viewer` 与 `curated-dataset-viewer` 上游同样依赖 Antigravity 侧边栏
+（`citations_viewer_mcp` / `dataset_viewer`），但本仓库没有拿到这两个 sidecar 的服务端源码，
+无法像 Mol\* 那样打补丁复用，因此采用**静态 HTML 回退**：
+
+| 技能 | 上游形态 | DSH 方案 | 保留 | 不提供 |
+|---|---|---|---|---|
+| citation-check-viewer | `citations_viewer_mcp` + `load_audit`/`get_state` + `sidecar://` | `scripts/render_static_audit.py` → `audit.html` | 书目核验状态/差异、论断判定与原文引用、筛选/排序/CSV | PDF 页码高亮跳转、用户 reviewed 标记、会话级状态 |
+| curated-dataset-viewer | `dataset_viewer` + `open_run`/`update_run`/`set_view` | `scripts/render_static_viewer.py` → `dataset_viewer.html` | 多文件分页、表格筛选/排序、CSV、逐行 `provenance` 引用展开 | 实时 Pipeline 进度、revision/run 状态、XLSX 导出、单元格跳到 PDF/Excel 定位 |
+
+实现要点：
+
+- 两者都只用 Python 标准库（`json`/`glob`/`html` 级拼接），输出单文件 HTML，数据以 JSON 内嵌，
+  无网络请求、无第三方依赖；`uv run` 或系统 Python 均可执行。
+- 内嵌 JSON 对 `</` 做了转义，避免提前闭合 `<script>`。
+- 数据上游仍由 `citation-checker`（`extraction.json`/`verification.json`/`fact_check.json`）与
+  `dataset-curator`（`curation_outputs/*.json`，带 `provenance`）产出，查看器只负责呈现。
+- 如果以后拿到上游 sidecar 服务端源码，可沿用 Mol\* 的方案 B（本地宿主 + `sidebar_open`）替换静态页，
+  技能正文中的调用方式（`--dir` / `--data`）可以保持兼容。

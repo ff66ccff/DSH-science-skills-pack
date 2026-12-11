@@ -22,7 +22,7 @@ other, animalandveterinary, cosmetic, and transparency.
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#   "polite-http",
+#   "polite-http>=0.1.4",
 #   "python-dotenv",
 # ]
 # ///
@@ -35,6 +35,7 @@ import json
 import os
 import sys
 from typing import Any
+import urllib.parse
 
 import dotenv
 from polite_http import http_client
@@ -168,7 +169,9 @@ def _build_url(
   if key:
     params.append(f"api_key={key}")
   if search:
-    params.append(f"search={search}")
+    # Percent-encode spaces, quotes, etc. so multi-word queries form a valid
+    # URL, while preserving openFDA query syntax characters (':' and '+').
+    params.append(f"search={urllib.parse.quote(search, safe=':+')}")
   if sort:
     params.append(f"sort={sort}")
   if count_field:

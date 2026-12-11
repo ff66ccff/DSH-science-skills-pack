@@ -23,9 +23,9 @@ For "what's new", highlights, announcements or launches:
 2.  End with the use-cases page (https://antigravity.google/use-cases/science)
     for more use cases and demos.
 
-If the user then asks for more updates and you have a web fetch or search tool,
-check the use-cases page and summarise only what it says. Never fill gaps from
-general web results.
+If the user then asks for more updates, use `web_search`/`web_fetch` to check the
+use-cases page and summarise only what it says. Never fill gaps from general web
+results.
 
 ## Bare `/science-overview`
 
@@ -38,6 +38,12 @@ Plugin                    | For
 **Structural Biology**    | AlphaFold, the 3D Biomolecular Structure Viewer, protein sequences and pathways
 **Scientific Literature** | Papers and preprints, clinical trials, FDA records, ancient texts
 **Chemistry**             | RDKit molecular analysis, reactions, properties, ChEMBL and PubChem
+**Mass Spectrometry**     | MS/MS spectra, GNPS and MoNA library search, SIRIUS formulas, MetFrag and MAGMa structure annotation
+
+> **DSH pack note.** This pack ships the skills behind the Genomics, Structural
+> Biology, Scientific Literature and Chemistry rows (plus `android-cli`). The
+> Mass Spectrometry skills are not bundled — mention them only as an upstream
+> plugin, never as something already installed.
 
 Then, in a few lines:
 

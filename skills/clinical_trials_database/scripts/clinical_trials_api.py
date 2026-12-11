@@ -22,7 +22,7 @@ and counting matching studies.
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#   "polite-http",
+#   "polite-http>=0.1.4",
 # ]
 # ///
 

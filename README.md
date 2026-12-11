@@ -1,12 +1,13 @@
-# DSH Science Skills Pack v1.0.0
+# DSH Science Skills Pack v1.1.0
 
 面向 **DeepSeek Harness (DSH)** 的科研技能包：
 
-- **50 个技能**：化学信息学、基因组、文献检索、结构生物学（源：Google Antigravity science plugins）
+- **58 个技能**：化学信息学、基因组、文献检索与数据抽取、结构生物学（源：Google Antigravity science plugins）
 - **1 个 Mol\* 三维结构查看器 MCP**：已去除 Antigravity 宿主依赖，可在 DSH 中直接使用
+- **2 个静态查看器**：引文核查报告（`audit.html`）与数据集表格（`dataset_viewer.html`），无需 Antigravity 宿主
 
-装完之后，模型可以查 PubChem/ChEMBL/PubMed/ClinVar/PDB/UniProt 等数据库、算 RDKit 描述符、跑 PyMOL 渲染，
-还能把结构丢进交互式 3D 查看器里看。
+装完之后，模型可以查 PubChem/ChEMBL/PubMed/ClinVar/PDB/UniProt 等数据库、算 RDKit 描述符、跑 PyMOL 渲染、
+把结构丢进交互式 3D 查看器；还可以核查参考文献真伪、逐条核对论断是否有原文支撑，并把论文里的表格抽成带出处的结构化数据集。
 
 > 仓库：<https://github.com/ff66ccff/DSH-science-skills-pack>　·　许可证：[CC BY-NC 4.0](LICENSE)（署名 · 非商业）
 
@@ -48,7 +49,7 @@ powershell -ExecutionPolicy Bypass -File D:\tools\dsh-science-skills-pack\script
 
 | 目标 | 内容 |
 |---|---|
-| `<项目>\.dsh\skills\` | 50 个技能（项目级，只对当前工作区生效） |
+| `<项目>\.dsh\skills\` | 58 个技能（项目级，只对当前工作区生效） |
 | `<项目>\.dsh\mcp\biomolecular_structure_viewer\` | 已打补丁的 MCP 服务器 |
 | `<项目>\.dsh\biomolecular-viewer\` | 查看器状态目录（结构文件放这里） |
 | `%USERPROFILE%\.dsh\cordis.patch.yml` | 追加 MCP 配置（自动备份原文件） |
@@ -124,7 +125,8 @@ powershell -ExecutionPolicy Bypass -File D:\tools\dsh-science-skills-pack\script
 | `BOLTZ_API_KEY` | cheminformatics-cofolding 的 Boltz 推理 |
 | `MCULE_API_KEY` / `chemspace_api_key` / `molport_api_key` | 化合物采购报价 |
 | `NCBI_API_KEY` / `NCBI_EMAIL` / `USER_EMAIL` | 提升 NCBI 限额、礼貌标识（可选） |
-| `OPENALEX_API_KEY` / `FDA_API_KEY` | 提升配额（可选） |
+| `OPENALEX_API_KEY` / `FDA_API_KEY` | 提升配额（可选；citation-checker / paper-finder 用到 OpenAlex） |
+| `CROSSREF_API_KEY` | citation-checker 的 Crossref 请求（可选，通常不需要） |
 
 安全写法（输入不回显，也不会进对话）：
 
@@ -146,16 +148,18 @@ Remove-Variable sec, key
 - [ ] 页面上传/加载 `1crn.pdb` 能看到 CRAMBIN 的 cartoon 结构
 - [ ] 让模型跑一个数据库技能，例如「查 PubChem 里 aspirin 的 CID」
 - [ ] 让模型跑一个本地计算技能，例如「用 RDKit 画 aspirin 的 2D 结构」
+- [ ] 给模型一篇带参考文献的论文，说「核查这些引用是否真实」，得到 `audit.html` 与一份结论摘要
+- [ ] 让模型用 `dataset-curator` 从一篇开放获取论文抽一张表，得到 `dataset_viewer.html` 与带 `provenance` 的 JSON
 
 ---
 
 ## 七、目录结构
 
 ```
-dsh-science-skills-pack-1.0.0/
+dsh-science-skills-pack-1.1.0/
 ├── README.md                  # 本文件
 ├── MANIFEST.json              # 技能清单（名称/目录）
-├── skills/                    # 50 个技能，复制到 <项目>/.dsh/skills
+├── skills/                    # 58 个技能，复制到 <项目>/.dsh/skills
 ├── mcp/
 │   └── biomolecular_structure_viewer/   # 已打补丁的 MCP + Mol* UI
 ├── scripts/
@@ -166,7 +170,8 @@ dsh-science-skills-pack-1.0.0/
 │   └── cordis.patch.snippet.yml   # 手动配置模板
 └── docs/
     ├── SKILLS-INSTALL.md      # 技能包安装/验证细节、工具名映射
-    └── VIEWER-FEASIBILITY.md  # 查看器 MCP 的改造记录与原理
+    ├── VIEWER-FEASIBILITY.md  # 查看器 MCP 与静态查看器的改造记录
+    └── CHANGELOG.md           # 版本变更记录（1.0.0 → 1.1.0）
 ```
 
 ---
@@ -207,16 +212,39 @@ Mol\* 从 jsdelivr CDN 加载，需要外网；离线环境无法使用（可改
 **Q: 多个会话同时用查看器？**
 `conversationId` 固定为 `dsh`，所有会话共享同一份视图状态。
 
+**Q: `citation-checker` 会不会把内容发给外部模型？**
+不会。上游版本通过 Antigravity Language Server 调模型；DSH 没有该服务，所以参考文献/论断抽取与
+「论断是否有原文支撑」的判定由当前 DSH 模型完成，Crossref/OpenAlex 查询、PDF 转文本、JSON Schema
+校验仍由脚本完成。脚本里的 `--parse_model` / `--claim_model` 等参数在 DSH 下不生效。
+
+**Q: 引文查看器 / 数据集查看器在哪？**
+这两个上游技能依赖 Antigravity 侧边栏，本包改成静态 HTML：引文技能产出 `<artifact_dir>/audit.html`，
+数据集技能产出 `dataset_viewer.html`（支持搜索、排序、CSV 导出、出处引用展开）。没有实时 Pipeline、
+没有 PDF 页码高亮跳转、没有 `sidecar://` 链接。
+
+**Q: `dataset-curator` 处理很多篇论文时怎么办？**
+用 DSH 的子代理（Agent Teams / `subagent`）分批：每批 2–5 篇、并发 5–15 个，每个子代理只写自己的
+`curation_outputs/<paper_id>.json`，最后由主代理合并。详见该技能第 3 节。
+
+**Q: `paper-finder` 有些出版商 PDF 下不下来？**
+上游对出版商落地页有一层 LLM 兜底（同样依赖 Antigravity Language Server）。DSH 下这层不可用，
+其余渠道（OpenAlex、PMC、arXiv、Unpaywall）正常；拿不到时按技能说明换标识符重试即可。
+
 ---
 
 ## 十、来源与改动
 
-- 技能来源：Google Antigravity 官方 science plugins（chemistry / genomics / scientific-literature / structural-biology / android-cli / science-overview），共 61 个 bundle，去重后 50 个技能。
-- 对技能的改动：
-  - Antigravity 工具名 → DSH 工具名：`view_file` → `read`、`write_to_file` → `write`、`read_url_content` → `web_fetch`，并移除只对 Antigravity 有意义的 `ArtifactMetadata` / `UserFacing` 参数。
-  - `biomolecular-structure-viewer` 增加 DSH 使用章节。
+- 技能来源：Google Antigravity 官方 science plugins（chemistry / genomics / scientific-literature / structural-biology / android-cli / science-overview）。1.1.0 基于新版上游同步：共 68 个 bundle 目录，去掉 4 个分类下重复的 credentials / uv / workflow-skill-creator 与跨分类重复的 pubmed-database / literature-search-openalex 后，得到 57 个科学技能；加上 1.0.0 已收录的 android-cli，共 58 个。
+- 相对 1.0.0 新增 8 个技能：citation-checker、citation-check-viewer、dataset-curator、curated-dataset-viewer、paper-finder、paper-processing、map-ncbi-taxonomy、map-uberon。
+- 同步上游修正：arXiv 搜索返回结构化 JSON（status / results_count / papers，HTTPS + 错误处理）、openFDA 查询参数正确编码、`polite-http>=0.1.4` 依赖 pin、biorxiv 描述更新、science-overview highlights 增补。
+- 对技能的 DSH 适配：
+  - Antigravity 工具名 → DSH 工具名：`view_file` → `read`、`write_to_file` → `write`、`read_url_content` → `web_fetch`、`search_web` → `web_search`；移除只对 Antigravity 有意义的 `ArtifactMetadata` / `UserFacing` 参数。
+  - Antigravity Language Server 不可用：citation-checker 的抽取 / 论断判定改由当前模型完成（脚本保留 Crossref/OpenAlex 校验、PDF→Markdown、Schema 校验）；paper-finder 的出版商 LLM 兜底标注为不可用。
+  - Antigravity 侧边栏查看器不可用：citation-check-viewer / curated-dataset-viewer 改为本包自带的静态 HTML 渲染脚本（`audit.html` / `dataset_viewer.html`），保留搜索、排序、CSV 导出与出处引用；不提供实时 Pipeline、PDF 页码高亮与 `sidecar://` 链接。
+  - `<artifact_dir>`（Antigravity 会话产物目录）在 DSH 中映射为项目内目录（默认 `<项目>/artifacts/citation-check`）；不再有会话级路径沙箱。
+  - `biomolecular-structure-viewer` 保留 1.0.0 的 DSH 使用章节。
 - 对 MCP 的改动：关闭 Antigravity 会话强绑定（`conversationScoped: false`），数据目录支持 `BIOMOLECULAR_VIEWER_DATA_DIR` 环境变量与默认项目内路径。
-- 详细记录见 `docs/`。
+- 版本变更见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
 
 ---
 
@@ -237,8 +265,11 @@ Copyright (c) 2026 ff66ccff。
 
 - `skills/` 中的技能内容源自 Google Antigravity 官方 science plugins（chemistry、genomics、
   scientific-literature、structural-biology、android-cli、science-overview），版权归 Google 所有。
-  本仓库做了工具名适配（`view_file` → `read`、`write_to_file` → `write`、`read_url_content` → `web_fetch`）、
-  去重与文档补充，仅作非商业分发。
+  本仓库做了工具名适配（`view_file` → `read`、`write_to_file` → `write`、`read_url_content` → `web_fetch`、
+  `search_web` → `web_search`）、去重、DSH 使用说明与文档补充，仅作非商业分发。
+- `citation_check_viewer/scripts/render_static_audit.py` 与
+  `curated_dataset_viewer/scripts/render_static_viewer.py` 是本仓库为 DSH 编写的静态查看器，
+  用于替代 Antigravity 侧边栏，随本仓库以 CC BY-NC 4.0 发布；技能正文仍来自上游。
 - `mcp/biomolecular_structure_viewer/` 同样来自该插件体系（作者 Google）。本仓库仅做了脱离
   Antigravity 宿主的最小改动：关闭会话强绑定（`conversationScoped: false`）、数据目录支持
   `BIOMOLECULAR_VIEWER_DATA_DIR` 与项目内默认路径。

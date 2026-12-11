@@ -35,7 +35,8 @@ metadata:
 
 **1. Search and Extract Metadata**
 
-Search arXiv and return a clean JSON array of matching papers.
+Search arXiv and return a JSON object (`status`, `results_count`, `papers`) of
+matching papers.
 
 ```bash
 uv run scripts/search_arxiv.py --query "au:einstein AND ti:relativity" \
@@ -48,11 +49,11 @@ uv run scripts/search_arxiv.py --query "au:einstein AND ti:relativity" \
 > Always redirect output to a file and parse it separately, otherwise terminal
 > output will be truncated.
 
-*Returned Metadata:* JSON results include `id`, `title`, `summary`, `published`,
-`authors`, `pdf_url`, `primary_category`, `doi`, `journal_ref`, and `comment`.
-Note: the `doi` field only contains DOI information in case the paper has an
-external DOI and if only an arXiv-issued DOI exists, this is DOI is not
-returned.
+*Returned Metadata:* Each entry in `papers` includes `id`, `title`, `summary`,
+`published`, `authors`, `pdf_url`, `primary_category`, and (when present) `doi`,
+`journal_ref`, and `comment`. Note: the `doi` field only contains DOI
+information when the paper has an external DOI; if only an arXiv-issued DOI
+exists, `doi` is not returned.
 
 *Options:*
 

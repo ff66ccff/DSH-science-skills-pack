@@ -22,7 +22,7 @@ containing the search results.
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#   "polite-http",
+#   "polite-http>=0.1.4",
 # ]
 # ///
 
@@ -34,7 +34,7 @@ import xml.etree.ElementTree as ET
 
 from polite_http import http_client
 
-_BASE_URL = "http://export.arxiv.org/api/query?"
+_BASE_URL = "https://export.arxiv.org/api/query?"
 _CLIENT = http_client.HttpClient(_BASE_URL, qps=1.0 / 3.0)
 
 
@@ -108,8 +108,25 @@ def search_arxiv(args: argparse.Namespace):
   url = _BASE_URL + query_string
 
   results = []
-  xml_data = _CLIENT.fetch_bytes(url)
-  root = ET.fromstring(xml_data)
+  try:
+    xml_data = _CLIENT.fetch_bytes(url)
+    root = ET.fromstring(xml_data)
+  except http_client.HttpError as e:
+    print(
+        json.dumps(
+            {"status": "error", "message": f"Network/API error: {e}"},
+            indent=2,
+        )
+    )
+    sys.exit(1)
+  except ET.ParseError as e:
+    print(
+        json.dumps(
+            {"status": "error", "message": f"XML parsing error: {e}"},
+            indent=2,
+        )
+    )
+    sys.exit(1)
 
   for entry in root.findall("{http://www.w3.org/2005/Atom}entry"):
     paper = {}
@@ -146,16 +163,16 @@ def search_arxiv(args: argparse.Namespace):
     paper["authors"] = authors
     results.append(paper)
 
-    print(
-        json.dumps(
-            {
-                "status": "success",
-                "results_count": len(results),
-                "papers": results,
-            },
-            indent=2,
-        )
-    )
+  print(
+      json.dumps(
+          {
+              "status": "success",
+              "results_count": len(results),
+              "papers": results,
+          },
+          indent=2,
+      )
+  )
 
 
 if __name__ == "__main__":
