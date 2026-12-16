@@ -23,7 +23,7 @@ output file specified via the required --output flag.
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#   "polite-http",
+#   "polite-http>=0.1.4",
 # ]
 # ///
 

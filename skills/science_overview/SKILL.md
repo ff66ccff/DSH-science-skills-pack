@@ -41,9 +41,10 @@ Plugin                    | For
 **Mass Spectrometry**     | MS/MS spectra, GNPS and MoNA library search, SIRIUS formulas, MetFrag and MAGMa structure annotation
 
 > **DSH pack note.** This pack ships the skills behind the Genomics, Structural
-> Biology, Scientific Literature and Chemistry rows (plus `android-cli`). The
-> Mass Spectrometry skills are not bundled — mention them only as an upstream
-> plugin, never as something already installed.
+> Biology, Scientific Literature, Chemistry and Mass Spectrometry rows (plus
+> `android-cli`). All five domain skill sets are bundled and discoverable in
+> this pack; the viewer itself is a local web page rather than an Antigravity
+> side pane.
 
 Then, in a few lines:
 

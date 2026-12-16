@@ -50,7 +50,7 @@ metadata:
 
 3.  **Compose and run a JSON search query** using the discovered attributes: `uv
     run scripts/search_pdb.py --query '<JSON>' --return_type <RETURN_TYPE>
-    --output results.json` Pass the `--count_only` flag to get just the number
+    --output results.json` Pass the `--count-only` flag to get just the number
     of matching entries.
 
 ### For step 2: some basic PDB concepts (helpful for attribute choice)

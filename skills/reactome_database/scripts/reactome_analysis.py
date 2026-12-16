@@ -24,7 +24,7 @@ Content Service queries, diagram export, and cross-reference mapping.
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#   "polite-http",
+#   "polite-http>=0.1.4",
 # ]
 # ///
 
@@ -42,6 +42,99 @@ ANALYSIS_BASE_URL = "https://reactome.org/AnalysisService"
 CONTENT_BASE_URL = "https://reactome.org/ContentService"
 _CLIENT = http_client.HttpClient("https://reactome.org/", qps=1)
 _ENCODE_FIELDS = frozenset({"id", "species_id", "species", "species_name"})
+
+
+def _parse_bool(raw: str) -> bool:
+  """Parses explicit CLI boolean strings for argparse."""
+  normalized = raw.strip().lower()
+  if normalized in {"true", "1", "yes"}:
+    return True
+  if normalized in {"false", "0", "no"}:
+    return False
+  raise argparse.ArgumentTypeError(
+      f"invalid boolean value: {raw!r} (expected true/false, 1/0, or yes/no)"
+  )
+
+
+def _shallow_event(obj: dict[str, Any]) -> dict[str, Any]:
+  """Copies scalar fields and string-list `name` from a Reactome event dict."""
+  out: dict[str, Any] = {}
+  for k, v in obj.items():
+    if v is None or isinstance(v, (str, int, float, bool)):
+      out[k] = v
+    elif (
+        k == "name"
+        and isinstance(v, list)
+        and all(isinstance(elem, str) for elem in v)
+    ):
+      out[k] = list(v)
+  return out
+
+
+def _hydrate_dbid_refs(items: list[Any]) -> list[Any]:
+  """Replaces top-level integer dbId back-references with shallow dicts."""
+  index: dict[int, dict[str, Any]] = {}
+  seen: set[int] = set()
+  stack: list[Any] = [items]
+  while stack:
+    node = stack.pop()
+    if isinstance(node, dict):
+      node_id = id(node)
+      if node_id in seen:
+        continue
+      seen.add(node_id)
+      db_id = node.get("dbId")
+      if (
+          isinstance(db_id, int)
+          and not isinstance(db_id, bool)
+          and (db_id not in index or len(node) > len(index[db_id]))
+      ):
+        index[db_id] = node
+      stack.extend(reversed(list(node.values())))
+    elif isinstance(node, list):
+      node_id = id(node)
+      if node_id in seen:
+        continue
+      seen.add(node_id)
+      stack.extend(reversed(node))
+
+  return [
+      _shallow_event(index[item])
+      if isinstance(item, int) and not isinstance(item, bool) and item in index
+      else item
+      for item in items
+  ]
+
+
+def _empty_search_result(
+    err: http_client.HttpError,
+) -> dict[str, Any] | None:
+  """Returns an empty GroupedResult if err is Reactome's 0-hit search 404."""
+  if err.status_code != 404:
+    return None
+  try:
+    payload = err.json()
+  except ValueError:
+    return None
+  if not isinstance(payload, dict) or payload.get("code") != 404:
+    return None
+  messages = payload.get("messages")
+  if not isinstance(messages, list) or not any(
+      isinstance(msg, str)
+      and msg.lower().startswith("no entries found for query:")
+      for msg in messages
+  ):
+    return None
+  result: dict[str, Any] = {
+      "results": [],
+      "rowCount": 0,
+      "numberOfGroups": 0,
+      "numberOfMatches": 0,
+  }
+  targets = payload.get("targets")
+  if isinstance(targets, list) and targets:
+    result["targetResults"] = targets
+  return result
 
 
 def _write_output(
@@ -140,7 +233,8 @@ def _build_params(
       "include_disease": "includeDisease",
   }
   for arg_name, param_name in lower_map.items():
-    if value := getattr(args, arg_name, None):
+    value = getattr(args, arg_name, None)
+    if value is not None:
       params[param_name] = str(value).lower()
   return params
 
@@ -836,7 +930,7 @@ COMMANDS: list[dict[str, Any]] = [
             },
             {
                 "name": "--cluster",
-                "type": bool,
+                "type": _parse_bool,
                 "default": None,
                 "help": "Cluster results",
             },
@@ -937,7 +1031,26 @@ def _dispatch(args: argparse.Namespace) -> None:
   if handler == "binary":
     result = _CLIENT.fetch_bytes(url, method=method, headers=headers, data=data)
   else:
-    result = _CLIENT.fetch_text(url, method=method, headers=headers, data=data)
+    try:
+      result = _CLIENT.fetch_text(
+          url, method=method, headers=headers, data=data
+      )
+    except http_client.HttpError as err:
+      start = getattr(args, "start", None)
+      rows = getattr(args, "rows", None)
+      # Only treat 404 as 0 total hits on an unpaginated query (start 0/unset,
+      # positive/unset rows); in default clustered mode Reactome returns the
+      # same 404 payload for --rows 0 and past-end --start slices.
+      if (
+          cfg["name"] == "search"
+          and (start is None or start == 0)
+          and (rows is None or rows > 0)
+      ):
+        empty_result = _empty_search_result(err)
+        if empty_result is not None:
+          _write_output(args.output, json.dumps(empty_result, indent=2))
+          return
+      raise
 
   if handler == "json":
     if cfg.get("filterable"):
@@ -949,6 +1062,8 @@ def _dispatch(args: argparse.Namespace) -> None:
     if getattr(args, "summary", False):
       result = _summarize_result(result)
     data = json.loads(result)
+    if cfg["name"] == "contained-events" and isinstance(data, list):
+      data = _hydrate_dbid_refs(data)
     _write_output(args.output, json.dumps(data, indent=2))
   elif handler == "binary":
     if isinstance(result, str):
@@ -979,7 +1094,7 @@ def _add_common_flags(
   )
   p.add_argument(
       "--interactors",
-      type=bool,
+      type=_parse_bool,
       default=None,
       help="Include interactors",
   )
@@ -991,7 +1106,7 @@ def _add_common_flags(
   )
   p.add_argument(
       "--include-disease",
-      type=bool,
+      type=_parse_bool,
       default=None,
       help="Include disease pathways",
   )

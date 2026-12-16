@@ -47,7 +47,7 @@ metadata:
             one.
         -   In non-interactive, single-turn, or delegated subagent runs (where
             no user can reply), proceed without blocking and still include the
-            Accounts tab setup instructions above in your reply.
+            `OPENALEX_API_KEY` setup instructions above in your reply.
 4.  **`USER_EMAIL` (optional, non-blocking)**: Used for Unpaywall fallback
     (`api.unpaywall.org`) if OpenAlex quota is exhausted, and for optional
     polite-pool identification with NCBI.

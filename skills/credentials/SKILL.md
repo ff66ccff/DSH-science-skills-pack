@@ -18,20 +18,20 @@ into the agent context or the conversation history.
 
 As soon as a skill that requires a credential or API key looks relevant to the
 user's request, you **MUST** immediately verify if the credential is present in
-the `.env` file (typically located in your home directory `~/.env` or the
-project root) — **before doing any other work** for that skill.
+the environment or the `.env` file (typically located in your home directory
+`~/.env` or the project root) — **before doing any other work** for that skill.
 
 **CRITICAL**: You must verify the presence of the credential *without* printing
 its value to the terminal or reading it into your context.
 
 ### How to verify:
 
-Use `grep` in quiet and suppress-errors mode (`-sq`) to check if the variable is
-defined in `~/.env`. The `-s` flag ensures the command works cleanly even if
-`~/.env` does not exist yet.
+Check the environment first, then use `grep` in quiet and suppress-errors mode
+(`-sq`) to check if the variable is defined in `~/.env`. The `-s` flag ensures
+the command works cleanly even if `~/.env` does not exist yet.
 
 ```bash
-grep -sq "^CREDENTIAL_NAME=" ~/.env
+[ -n "${CREDENTIAL_NAME:-}" ] || grep -sq "^CREDENTIAL_NAME=" ~/.env
 ```
 
 Replace `CREDENTIAL_NAME` with the actual credential name required by the
@@ -95,3 +95,22 @@ environment, or pass them as CLI arguments, when calling the helper scripts that
 require them. As long as you have verified the key is present in `.env` using
 the safe protocol above, simply run the script directly — the script will load
 the credential automatically.
+
+## Windows
+
+On Windows, the `.env` file is `$HOME\.env` and the commands above run in
+PowerShell instead of Bash.
+
+To verify a credential, run this and read the printed `FOUND` or `MISSING`
+instead of the exit code. Never run `Get-Content "$HOME\.env"`.
+
+```powershell
+if ($env:CREDENTIAL_NAME -or ((Test-Path "$HOME\.env") -and (Select-String -Quiet -Pattern '^CREDENTIAL_NAME=' -Path "$HOME\.env"))) { 'FOUND' } else { 'MISSING' }
+```
+
+To prompt the user, give them this command. It hides their typing and starts
+with a newline so an existing `.env` stays valid.
+
+```powershell
+$s = Read-Host "Enter CREDENTIAL_NAME (typing hidden)" -AsSecureString; $nl = [Environment]::NewLine; [IO.File]::AppendAllText("$HOME\.env", "${nl}CREDENTIAL_NAME=$([Net.NetworkCredential]::new('', $s).Password)${nl}"); Remove-Variable s, nl; "Saved."
+```

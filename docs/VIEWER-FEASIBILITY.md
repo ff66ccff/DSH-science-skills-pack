@@ -134,3 +134,18 @@ tools/list → get_state, load_structure, highlight_region, annotate_region,
   `dataset-curator`（`curation_outputs/*.json`，带 `provenance`）产出，查看器只负责呈现。
 - 如果以后拿到上游 sidecar 服务端源码，可沿用 Mol\* 的方案 B（本地宿主 + `sidebar_open`）替换静态页，
   技能正文中的调用方式（`--dir` / `--data`）可以保持兼容。
+
+---
+
+# 1.2.0 复核（2026-12-16）
+
+上游 structural-biology 的 sidecar 已更新，但架构不再是可由单行补丁适配的本地状态文件方案：新版
+`dist/mcp_entry.cjs` 与 `dist/server.cjs` 改为通过 `PLUGIN_DATA` 查找运行中的服务并走 HTTP relay，
+且工具调用要求宿主注入 `_meta["antigravity.google/conversation_id"]`。在 DSH 现有 `node dist/mcp_entry.cjs`
+配置下，新版 `get_state` / `load_structure` 报服务未运行；补齐隔离 `PLUGIN_DATA` 后仍因缺少 Antigravity
+会话 `_meta` 返回 `-32602`。新前端还引入新版 Lit/AGYS 组件，与旧后端不是可混搭的小补丁。
+
+因此 1.2.0 保留现有 DSH 补丁版 MCP 与前端不动，不用不兼容的新版覆盖。复核时在隔离状态目录确认：
+无 `conversationId` 的 `get_state`、`load_structure`、`highlight_region` 均可用，旧 `server.cjs` 的
+`/api/state?conversationId=dsh` 能同步读取 MCP 写入的状态。若未来采用新版，需要源码级重构 relay/会话要求，
+并为 DSH 保留离线状态后端与本地查看器启动链路，另立任务做浏览器端到端验收。

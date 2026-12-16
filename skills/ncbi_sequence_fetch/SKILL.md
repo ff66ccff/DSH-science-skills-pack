@@ -169,12 +169,16 @@ uv run scripts/ncbi_fetch.py pubmed-proteins 24896089 --identifier "K2" \
 Two modes:
 
 **By patent number** — fetches all protein sequences from a specific patent:
-`bash uv run scripts/ncbi_fetch.py patent-search --patent-number US10123456 -o
-/tmp/patent.json`
 
-**By keywords** — searches NCBI Protein with `patent[Properties]` filter: `bash
-uv run scripts/ncbi_fetch.py patent-search --keywords WRR4B Albugo --organism
-"Arabidopsis thaliana" -o /tmp/patent.json`
+```bash
+uv run scripts/ncbi_fetch.py patent-search --patent-number US10123456 -o /tmp/patent.json
+```
+
+**By keywords** — searches NCBI Protein with `patent[Properties]` filter:
+
+```bash
+uv run scripts/ncbi_fetch.py patent-search --keywords WRR4B Albugo --organism "Arabidopsis thaliana" -o /tmp/patent.json
+```
 
 > [!IMPORTANT] **Patent convention**: In molecular biology patents, SEQ ID NO: 1
 > is typically the DNA sequence and SEQ ID NO: 2 is the primary protein. Higher

@@ -39,6 +39,11 @@ uv run scripts/string_cli.py partners \
   --output /tmp/partners.tsv
 ```
 
+*   **Options:**
+    *   `--limit` (max partners per protein)
+    *   `--required_score` (0-1000 threshold, e.g. 700 for high confidence)
+    *   `--network_type` (`functional` or `physical`, default: `functional`)
+
 ## Command: `image`
 
 Generates a visual map of the network. Output can be a PNG or SVG.

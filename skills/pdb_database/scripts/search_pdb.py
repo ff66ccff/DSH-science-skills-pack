@@ -21,7 +21,7 @@ with tunable pagination, return types, and sorting.
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#   "polite-http",
+#   "polite-http>=0.1.4",
 # ]
 # ///
 
@@ -92,18 +92,30 @@ def search_pdb(args: argparse.Namespace):
 
   print(f"Querying PDB Search API from {url}...", file=sys.stderr)
 
-  content = CLIENT.fetch_bytes(url)
+  resp = CLIENT.fetch(url)
+  is_no_content = resp.status_code == 204
   if args.count_only:
-    # Parse the response to extract just the total count
-    response_data = json.loads(content.decode("utf-8"))
+    # RCSB Search API v2 returns HTTP 204 (empty body) when zero hits match.
+    response_data = {} if is_no_content else json.loads(resp.text)
     total_count = response_data.get("total_count", 0)
     count_result = {"total_count": total_count}
     print(f"Total count: {total_count}", file=sys.stderr)
-    with open(args.output, "w") as f:
+    with open(args.output, "w", encoding="utf-8") as f:
       json.dump(count_result, f, indent=2)
+      f.write("\n")
+  elif is_no_content:
+    with open(args.output, "w", encoding="utf-8") as f:
+      json.dump({"result_set": [], "total_count": 0}, f, indent=2)
+      f.write("\n")
   else:
-    with open(args.output, "w") as f:
-      f.write(content.decode("utf-8"))
+    text = resp.text
+    if not text.strip():
+      raise ValueError(
+          f"Unexpected empty response body (HTTP {resp.status_code}) from PDB"
+          " Search API."
+      )
+    with open(args.output, "w", encoding="utf-8") as f:
+      f.write(text)
 
 
 def parse_args() -> argparse.Namespace:

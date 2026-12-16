@@ -1,11 +1,11 @@
 {
  "name": "dsh-science-skills-pack",
- "version": "1.1.0",
- "built": "2026-12-11",
+ "version": "1.2.0",
+ "built": "2026-12-16",
  "contents": {
-  "skills": 58,
-  "skillFiles": 414,
-  "bytes": 7269360
+  "skills": 69,
+  "skillFiles": 432,
+  "bytes": 7855160
  },
  "mcp": {
   "name": "biomolecular_structure_viewer",
@@ -15,6 +15,7 @@
    "load_structure",
    "highlight_region",
    "annotate_region",
+   "remove_annotation",
    "set_representation",
    "set_overlays",
    "clear_highlights",
@@ -23,8 +24,18 @@
  },
  "skills": [
   {
+   "dir": "adduct_mass",
+   "name": "adduct-mass",
+   "valid": true
+  },
+  {
    "dir": "alphafold_database_fetch_and_analyze",
    "name": "alphafold-database-fetch-and-analyze",
+   "valid": true
+  },
+  {
+   "dir": "alphafold_kinome",
+   "name": "alphafold-kinome",
    "valid": true
   },
   {
@@ -153,6 +164,11 @@
    "valid": true
   },
   {
+   "dir": "gnps_spectral_search",
+   "name": "gnps-spectral-search",
+   "valid": true
+  },
+  {
    "dir": "gtex_database",
    "name": "gtex-database",
    "valid": true
@@ -193,6 +209,11 @@
    "valid": true
   },
   {
+   "dir": "magma",
+   "name": "magma",
+   "valid": true
+  },
+  {
    "dir": "map_ncbi_taxonomy",
    "name": "map-ncbi-taxonomy",
    "valid": true
@@ -203,8 +224,23 @@
    "valid": true
   },
   {
+   "dir": "metfrag",
+   "name": "metfrag",
+   "valid": true
+  },
+  {
+   "dir": "mona_spectral_search",
+   "name": "mona-spectral-search",
+   "valid": true
+  },
+  {
    "dir": "ncbi_sequence_fetch",
    "name": "ncbi-sequence-fetch",
+   "valid": true
+  },
+  {
+   "dir": "neutral_loss_lookup",
+   "name": "neutral-loss-lookup",
    "valid": true
   },
   {
@@ -273,6 +309,11 @@
    "valid": true
   },
   {
+   "dir": "rdkit_smiles_validation",
+   "name": "rdkit-smiles-validation",
+   "valid": true
+  },
+  {
    "dir": "reactome_database",
    "name": "reactome-database",
    "valid": true
@@ -280,6 +321,21 @@
   {
    "dir": "science_overview",
    "name": "science-overview",
+   "valid": true
+  },
+  {
+   "dir": "sirius",
+   "name": "sirius",
+   "valid": true
+  },
+  {
+   "dir": "spectral_coverage",
+   "name": "spectral-coverage",
+   "valid": true
+  },
+  {
+   "dir": "spectrum_preprocessing",
+   "name": "spectrum-preprocessing",
    "valid": true
   },
   {

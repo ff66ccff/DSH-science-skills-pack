@@ -101,9 +101,9 @@ format your own `/` separated strings:**
     PF00001 --limit 10 --output pf00001_entry.jsonl`
 4.  **`/{endpoint}/{sourceDB}/{linked_endpoint}/{sourceDB}/{accession}`** (e.g.
     `/entry/interpro/protein/uniprot/P04637`) `uv run
-    ./scripts/interpro_client.py fetch entry \ --source_db interpro \
-    --linked_endpoint protein \ --linked_source_db uniprot \ --linked_accession
-    P04637 \ --limit 10 --output p04637_entries.jsonl`
+    ./scripts/interpro_client.py fetch entry --source_db interpro
+    --linked_endpoint protein --linked_source_db uniprot --linked_accession
+    P04637 --limit 10 --output p04637_entries.jsonl`
 
 ## Valid Source Databases (`--source_db`)
 
@@ -169,8 +169,9 @@ query parameters available for each endpoint:
     *   `resolution`: Filter by resolution limit.
     *   `extra_fields`: Include additional structural metadata.
     *   `group_by`: Aggregate results.
-    *   *Example*: `./scripts/interpro_client.py fetch structure --source_db pdb
-        --accession 1ATP --limit 10 --output 1atp_structures.jsonl`
+    *   *Example*: `uv run ./scripts/interpro_client.py fetch structure
+        --source_db pdb --accession 1ATP --limit 10 --output
+        1atp_structures.jsonl`
 
 *   **`/taxonomy`** (Taxonomy distribution nodes)
 
@@ -179,8 +180,9 @@ query parameters available for each endpoint:
     *   `filter_by_entry` / `filter_by_entry_db`: Filter intersection with
         specific entries.
     *   `extra_fields`: Additional taxonomic metadata.
-    *   *Example*: `./scripts/interpro_client.py fetch taxonomy --source_db
-        uniprot --accession 9606 --limit 10 --output human_taxonomy.jsonl`
+    *   *Example*: `uv run ./scripts/interpro_client.py fetch taxonomy
+        --source_db uniprot --accession 9606 --limit 10 --output
+        human_taxonomy.jsonl`
 
 *   **`/proteome`** (Complete proteomes linked to InterPro)
 
@@ -222,9 +224,9 @@ Domain Architectures (IDAs) containing the domains you specify.
 SH2 domain (PF00017), in that exact order:
 
 ```bash
-uv run scripts/interpro_client.py fetch entry
-  --query_params ida_search=PF00069,PF00017
-  --flags ordered exact
+uv run scripts/interpro_client.py fetch entry \
+  --query_params ida_search=PF00069,PF00017 \
+  --flags ordered exact \
   --output architectures.jsonl
 ```
 
@@ -244,9 +246,9 @@ endpoint.
 **Example**: Fetch proteins matching one of the architecture IDs from Step 1:
 
 ```bash
-uv run scripts/interpro_client.py fetch protein
-  --source_db uniprot
-  --query_params ida=619edbb2b445bfa3ad51bd894e3c115b025a5f25
+uv run scripts/interpro_client.py fetch protein \
+  --source_db uniprot \
+  --query_params ida=619edbb2b445bfa3ad51bd894e3c115b025a5f25 \
   --output matching_proteins.jsonl
 ```
 
@@ -329,10 +331,10 @@ InterPro-N predictions are accessed by passing the `interpro_n` flag to the
 **Via CLI:**
 
 ```bash
-uv run ./scripts/interpro_client.py fetch protein
-    --source_db uniprot
-    --accession A0A096LNN2
-    --flags interpro_n
+uv run ./scripts/interpro_client.py fetch protein \
+    --source_db uniprot \
+    --accession A0A096LNN2 \
+    --flags interpro_n \
     --output A0A096LNN2_interpro_n.jsonl
 ```
 
@@ -366,9 +368,9 @@ results = fetch_interpro_data(
     **Via CLI:**
 
     ```bash
-    uv run ./scripts/interpro_client.py count entry
-        --source_db interpro
-        --query_params type=domain
+    uv run ./scripts/interpro_client.py count entry \
+        --source_db interpro \
+        --query_params type=domain \
         --output count.json
     ```
 
@@ -407,11 +409,11 @@ payload structures.
 ```bash
 # Fetches InterPro Entries within UniProt protein P04637
 # URL equivalent: /entry/interpro/protein/uniprot/P04637
-uv run ./scripts/interpro_client.py fetch entry
-    --source_db interpro
-    --linked_endpoint protein
-    --linked_source_db uniprot
-    --linked_accession P04637
+uv run ./scripts/interpro_client.py fetch entry \
+    --source_db interpro \
+    --linked_endpoint protein \
+    --linked_source_db uniprot \
+    --linked_accession P04637 \
     --output p04637_domains.jsonl
 ```
 
@@ -420,10 +422,10 @@ uv run ./scripts/interpro_client.py fetch entry
 ```bash
 # URL equivalent: /structure/pdb/entry/interpro/IPR011615
 # Only fetch the first 5 structures
-uv run ./scripts/interpro_client.py fetch structure
-    --source_db pdb
-    --linked_endpoint entry
-    --linked_source_db interpro
-    --linked_accession IPR011615
+uv run ./scripts/interpro_client.py fetch structure \
+    --source_db pdb \
+    --linked_endpoint entry \
+    --linked_source_db interpro \
+    --linked_accession IPR011615 \
     --output ipr011615_structures.jsonl
 ```

@@ -1,13 +1,15 @@
-# DSH Science Skills Pack v1.1.0
+# DSH Science Skills Pack v1.2.0
 
 面向 **DeepSeek Harness (DSH)** 的科研技能包：
 
-- **58 个技能**：化学信息学、基因组、文献检索与数据抽取、结构生物学（源：Google Antigravity science plugins）
+- **69 个技能**：化学信息学、基因组、文献检索与数据抽取、质谱、结构生物学（源：Google Antigravity science plugins）
 - **1 个 Mol\* 三维结构查看器 MCP**：已去除 Antigravity 宿主依赖，可在 DSH 中直接使用
 - **2 个静态查看器**：引文核查报告（`audit.html`）与数据集表格（`dataset_viewer.html`），无需 Antigravity 宿主
 
 装完之后，模型可以查 PubChem/ChEMBL/PubMed/ClinVar/PDB/UniProt 等数据库、算 RDKit 描述符、跑 PyMOL 渲染、
-把结构丢进交互式 3D 查看器；还可以核查参考文献真伪、逐条核对论断是否有原文支撑，并把论文里的表格抽成带出处的结构化数据集。
+做 MS2 谱图预处理、加合物质量换算、GNPS/MoNA 谱库检索、SIRIUS 分子式预测、MetFrag 候选排序与 MAGMa 碎片注释、
+用 AlphaFold Kinome 查询激酶-底物预测；还可以把结构丢进交互式 3D 查看器，核查参考文献真伪、逐条核对论断是否有原文支撑，
+并把论文里的表格抽成带出处的结构化数据集。
 
 > 仓库：<https://github.com/ff66ccff/DSH-science-skills-pack>　·　许可证：[CC BY-NC 4.0](LICENSE)（署名 · 非商业）
 
@@ -23,6 +25,8 @@
 | 网络 | 技能访问公开数据库；查看器从 jsdelivr 载入 Mol\* | 能打开网页即可 |
 
 > 没有 uv 也能用，但需要自己 `pip install` 脚本里声明的依赖。
+
+> **质谱与 AlphaFold Kinome 补充**：质谱技能的基础脚本通过 `uv` 运行；`sirius`、`metfrag`、`magma` 的固定版本外部工具可在首次使用时由脚本按需下载（`--auto_setup yes`），其中 MetFrag 还需要 Java 21+。SIRIUS 上游仅提供 Linux x64 构建（内置 JRE，解压依赖 `unzip`），原生 Windows 无法直接运行；本版只修复了其包装脚本的 Windows 导入阻断，SIRIUS 请在 Linux/WSL 环境使用。`alphafold-kinome` 通过 `uv` 安装 `polite-http`、`pyarrow`，默认查询 AlphaFold Database 公共 API，使用前须阅读并接受上游的 CC BY-NC 4.0 非商业研究条款。完整限制与许可说明以各技能正文为准。
 
 ---
 
@@ -49,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File D:\tools\dsh-science-skills-pack\script
 
 | 目标 | 内容 |
 |---|---|
-| `<项目>\.dsh\skills\` | 58 个技能（项目级，只对当前工作区生效） |
+| `<项目>\.dsh\skills\` | 69 个技能（项目级，只对当前工作区生效） |
 | `<项目>\.dsh\mcp\biomolecular_structure_viewer\` | 已打补丁的 MCP 服务器 |
 | `<项目>\.dsh\biomolecular-viewer\` | 查看器状态目录（结构文件放这里） |
 | `%USERPROFILE%\.dsh\cordis.patch.yml` | 追加 MCP 配置（自动备份原文件） |
@@ -109,7 +113,7 @@ powershell -ExecutionPolicy Bypass -File D:\tools\dsh-science-skills-pack\script
 
    模型会调用 `mcp__structure_viewer__load_structure` / `highlight_region` 等工具，页面自动刷新。
 
-可用工具：`get_state`、`load_structure`、`highlight_region`、`annotate_region`、`set_representation`、`set_overlays`、`clear_highlights`、`clear_annotations`。
+可用工具（9 个）：`get_state`、`load_structure`、`highlight_region`、`annotate_region`、`remove_annotation`、`set_representation`、`set_overlays`、`clear_highlights`、`clear_annotations`。
 
 > 端口被占用时用 `start-viewer.ps1 -Port 7794`，并用新端口打开页面。
 
@@ -148,6 +152,7 @@ Remove-Variable sec, key
 - [ ] 页面上传/加载 `1crn.pdb` 能看到 CRAMBIN 的 cartoon 结构
 - [ ] 让模型跑一个数据库技能，例如「查 PubChem 里 aspirin 的 CID」
 - [ ] 让模型跑一个本地计算技能，例如「用 RDKit 画 aspirin 的 2D 结构」
+- [ ] 让模型跑一个质谱基础技能，例如「用 adduct-mass 把 [M-H]- 的 m/z 395.1387 换算成中性单同位素质量」
 - [ ] 给模型一篇带参考文献的论文，说「核查这些引用是否真实」，得到 `audit.html` 与一份结论摘要
 - [ ] 让模型用 `dataset-curator` 从一篇开放获取论文抽一张表，得到 `dataset_viewer.html` 与带 `provenance` 的 JSON
 
@@ -156,10 +161,12 @@ Remove-Variable sec, key
 ## 七、目录结构
 
 ```
-dsh-science-skills-pack-1.1.0/
+dsh-science-skills-pack-1.2.0/
 ├── README.md                  # 本文件
 ├── MANIFEST.json              # 技能清单（名称/目录）
-├── skills/                    # 58 个技能，复制到 <项目>/.dsh/skills
+├── THIRD_PARTY_NOTICES.md     # 第三方内容、许可与工具/数据条款
+├── licenses/                  # 上游 science skills 的 Apache-2.0 许可文本
+├── skills/                    # 69 个技能，复制到 <项目>/.dsh/skills
 ├── mcp/
 │   └── biomolecular_structure_viewer/   # 已打补丁的 MCP + Mol* UI
 ├── scripts/
@@ -171,7 +178,7 @@ dsh-science-skills-pack-1.1.0/
 └── docs/
     ├── SKILLS-INSTALL.md      # 技能包安装/验证细节、工具名映射
     ├── VIEWER-FEASIBILITY.md  # 查看器 MCP 与静态查看器的改造记录
-    └── CHANGELOG.md           # 版本变更记录（1.0.0 → 1.1.0）
+    └── CHANGELOG.md           # 版本变更记录（1.0.0 → 1.2.0）
 ```
 
 ---
@@ -234,25 +241,26 @@ Mol\* 从 jsdelivr CDN 加载，需要外网；离线环境无法使用（可改
 
 ## 十、来源与改动
 
-- 技能来源：Google Antigravity 官方 science plugins（chemistry / genomics / scientific-literature / structural-biology / android-cli / science-overview）。1.1.0 基于新版上游同步：共 68 个 bundle 目录，去掉 4 个分类下重复的 credentials / uv / workflow-skill-creator 与跨分类重复的 pubmed-database / literature-search-openalex 后，得到 57 个科学技能；加上 1.0.0 已收录的 android-cli，共 58 个。
-- 相对 1.0.0 新增 8 个技能：citation-checker、citation-check-viewer、dataset-curator、curated-dataset-viewer、paper-finder、paper-processing、map-ncbi-taxonomy、map-uberon。
-- 同步上游修正：arXiv 搜索返回结构化 JSON（status / results_count / papers，HTTPS + 错误处理）、openFDA 查询参数正确编码、`polite-http>=0.1.4` 依赖 pin、biorxiv 描述更新、science-overview highlights 增补。
-- 对技能的 DSH 适配：
-  - Antigravity 工具名 → DSH 工具名：`view_file` → `read`、`write_to_file` → `write`、`read_url_content` → `web_fetch`、`search_web` → `web_search`；移除只对 Antigravity 有意义的 `ArtifactMetadata` / `UserFacing` 参数。
-  - Antigravity Language Server 不可用：citation-checker 的抽取 / 论断判定改由当前模型完成（脚本保留 Crossref/OpenAlex 校验、PDF→Markdown、Schema 校验）；paper-finder 的出版商 LLM 兜底标注为不可用。
-  - Antigravity 侧边栏查看器不可用：citation-check-viewer / curated-dataset-viewer 改为本包自带的静态 HTML 渲染脚本（`audit.html` / `dataset_viewer.html`），保留搜索、排序、CSV 导出与出处引用；不提供实时 Pipeline、PDF 页码高亮与 `sidecar://` 链接。
-  - `<artifact_dir>`（Antigravity 会话产物目录）在 DSH 中映射为项目内目录（默认 `<项目>/artifacts/citation-check`）；不再有会话级路径沙箱。
-  - `biomolecular-structure-viewer` 保留 1.0.0 的 DSH 使用章节。
-- 对 MCP 的改动：关闭 Antigravity 会话强绑定（`conversationScoped: false`），数据目录支持 `BIOMOLECULAR_VIEWER_DATA_DIR` 环境变量与默认项目内路径。
-- 版本变更见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
+- 技能来源：Google Antigravity 官方 science plugins —— chemistry / genomics / mass-spectrometry / science-overview / scientific-literature / structural-biology，以及 1.0.0 已收录的 android-cli。1.2.0 按这六个更新后的目录同步。
+- 1.2.0 新增 11 个技能：质谱 `adduct-mass`、`spectrum-preprocessing`、`gnps-spectral-search`、`mona-spectral-search`、`sirius`、`neutral-loss-lookup`、`metfrag`、`magma`、`spectral-coverage`、`rdkit-smiles-validation`，以及结构生物学 `alphafold-kinome`。
+- 去重口径：六个来源共 82 个 bundle；`credentials` / `uv` / `workflow-skill-creator` 各在 5 个插件中重复，`literature-search-openalex` / `pubmed-database` 各在 2 个插件中重复，去重后 68 个，加保留的 `android-cli` 共 69 个。
+- 1.2.0 上游同步：OpenAlex 依赖 pin；PubMed 切换到 scientific-literature v1.1.0 的新布局（api_key 改放 URL query、两篇新参考文档）；paper-finder 的非交互说明改用 `OPENALEX_API_KEY`；credentials 新增环境变量优先检查与 Windows PowerShell 安全输入；结构生物学的 InterPro、PDB、Reactome、STRING、UniProt 脚本/文档更新及多处 `polite-http>=0.1.4` pin。逐项见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
+- 质谱的 DSH/Windows 适配：`magma`、`metfrag`、`sirius_setup` 的 `fcntl` 独占锁改为 POSIX/Windows 双实现；MetFrag 用 `os.replace` 落盘；MAGMa 在 Windows 用定时器触发现有超时失败路径。SIRIUS 的外部程序自动安装仍只支持 Linux x64；`alphafold-kinome` 与全部质谱 SKILL 正文保持上游内容。
+- 既有的 DSH 定制继续保留：
+  - Antigravity 工具名 → DSH 工具名：`view_file` → `read`、`write_to_file` → `write`、`read_url_content` → `web_fetch`、`search_web` → `web_search`；移除 `ArtifactMetadata` / `UserFacing` 等宿主专属参数。
+  - citation-checker 的抽取 / 论断判定由当前 DSH 模型完成（脚本保留 Crossref/OpenAlex 校验、PDF→Markdown、Schema 校验）；paper-finder 的出版商 LLM 兜底标注为不可用。
+  - citation-check-viewer / curated-dataset-viewer 使用本包自带的静态 HTML 渲染脚本（`audit.html` / `dataset_viewer.html`）；`<artifact_dir>` 映射为项目内目录（引文核查默认 `<项目>/artifacts/citation-check`）。
+  - `biomolecular-structure-viewer` 保留 DSH 本地网页使用章节。
+- Mol\* 查看器 MCP：上游新版 `structural-biology/sidecars/biomolecular_structure_viewer` 改为依赖 `PLUGIN_DATA` 和 Antigravity `_meta` 会话 ID 的 HTTP relay，在 DSH 现有配置下无法调用工具或读取状态。因此本版保留既有 DSH 补丁版（`conversationScoped: false`、`BIOMOLECULAR_VIEWER_DATA_DIR`、本地离线状态 + HTTP/SSE），没有用上游新版覆盖或混搭前端。
+- 历史版本：1.0.0 首次发布 50 个技能 + MCP；1.1.0 新增 8 个文献/数据抽取技能并引入两个静态查看器。详见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
 
 ---
 
 ## 十一、许可证
 
-本项目（打包结构、安装脚本、文档，以及对技能与 MCP 的适配改动）以
+本仓库原创的打包结构、安装脚本、文档与 DSH 原创适配以
 **[Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](LICENSE)** 发布，
-Copyright (c) 2026 ff66ccff。
+Copyright (c) 2026 ff66ccff。第三方上游内容的原有许可与权利不受本仓库 LICENSE 影响，详见下文与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 你可以自由地共享和改编，但必须：
 
@@ -263,16 +271,18 @@ Copyright (c) 2026 ff66ccff。
 
 ### 第三方内容与署名
 
-- `skills/` 中的技能内容源自 Google Antigravity 官方 science plugins（chemistry、genomics、
-  scientific-literature、structural-biology、android-cli、science-overview），版权归 Google 所有。
-  本仓库做了工具名适配（`view_file` → `read`、`write_to_file` → `write`、`read_url_content` → `web_fetch`、
-  `search_web` → `web_search`）、去重、DSH 使用说明与文档补充，仅作非商业分发。
+- `skills/` 中的技能内容源自 Google Antigravity 官方 science plugins（chemistry、genomics、mass-spectrometry、
+  science-overview、scientific-literature、structural-biology）及 android-cli，版权归 Google 所有。
+  上游各插件以 Apache License 2.0 发布，许可副本见 [licenses/google-science-skills-Apache-2.0.txt](licenses/google-science-skills-Apache-2.0.txt)。
+  本仓库做了拍平、去重、工具名适配（`view_file` → `read`、`write_to_file` → `write`、`read_url_content` → `web_fetch`、
+  `search_web` → `web_search`）、DSH 使用说明、Windows 兼容修复与文档补充，修改摘要见变更记录。
+- 上游 `mass-spectrometry` README 另说明：其软件采用 Apache 2.0、其他材料采用 CC BY 4.0；第三方工具、服务与谱库记录仍遵循各自条款（例如 MoNA/GNPS 记录可能有逐条许可）。完整说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - `citation_check_viewer/scripts/render_static_audit.py` 与
   `curated_dataset_viewer/scripts/render_static_viewer.py` 是本仓库为 DSH 编写的静态查看器，
   用于替代 Antigravity 侧边栏，随本仓库以 CC BY-NC 4.0 发布；技能正文仍来自上游。
-- `mcp/biomolecular_structure_viewer/` 同样来自该插件体系（作者 Google）。本仓库仅做了脱离
+- `mcp/biomolecular_structure_viewer/` 同样来自该插件体系（作者 Google，Apache License 2.0）。本仓库做了脱离
   Antigravity 宿主的最小改动：关闭会话强绑定（`conversationScoped: false`）、数据目录支持
   `BIOMOLECULAR_VIEWER_DATA_DIR` 与项目内默认路径。
-- 运行时依赖（Mol\* / PDBe Mol\*、PyMOL、RDKit、uv 等）遵循各自许可证。
+- 运行时依赖（Mol\* / PDBe Mol\*、PyMOL、RDKit、uv、matchms、SIRIUS、MetFrag、MAGMa、pyarrow 等）遵循各自许可证；`alphafold-kinome` 预测数据还受 AlphaFold Database / UniProt / EPSD 的非商业研究条款约束。
 
 商业使用请联系上游权利人获取授权。

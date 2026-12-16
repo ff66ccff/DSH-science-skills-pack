@@ -208,6 +208,10 @@ uv run scripts/reactome_analysis.py top-pathways --output /tmp/top.json
 uv run scripts/reactome_analysis.py low-pathways --id R-HSA-69488 --output /tmp/low.json
 ```
 
+`contained-events` hydrates top-level integer `dbId` back-references into
+shallow objects containing scalar fields and `name`; use `query --id <stId>`
+when full nested fields are needed.
+
 ### 10. Diagram Export
 
 Export pathway or reaction diagrams as PNG/SVG, with optional gene highlighting:

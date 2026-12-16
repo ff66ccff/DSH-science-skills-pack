@@ -24,7 +24,7 @@ Rate-limited to 3 requests/second (10/s with NCBI_API_KEY).
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#   "polite-http",
+#   "polite-http>=0.1.4",
 #   "python-dotenv",
 # ]
 # ///

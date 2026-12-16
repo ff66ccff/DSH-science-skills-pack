@@ -20,7 +20,7 @@ Provides access to STRING API v12.0 endpoints.
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#   "polite-http",
+#   "polite-http>=0.1.4",
 # ]
 # ///
 
@@ -143,6 +143,10 @@ def main():
       help='Get interaction partners',
   )
   p_part.add_argument('--limit', type=int, help='Max partners per protein')
+  p_part.add_argument('--required_score', type=int, help='0-1000 threshold')
+  p_part.add_argument(
+      '--network_type', choices=['functional', 'physical'], default='functional'
+  )
 
   # homology
   subparsers.add_parser(
@@ -222,6 +226,12 @@ def main():
   )
 
   args = parser.parse_args()
+  if (
+      args.command == 'partners'
+      and args.required_score is not None
+      and not 0 <= args.required_score <= 1000
+  ):
+    parser.error('--required_score must be between 0 and 1000')
 
   global _CLIENT
   base_url = f'https://version-{args.api_version}-0.string-db.org/'
@@ -262,22 +272,25 @@ def main():
     call_api(_url('get_string_ids'), params, args.output)
 
   elif args.command == 'network':
-    if args.required_score:
+    if args.required_score is not None:
       params['required_score'] = args.required_score
     params['network_type'] = args.network_type
-    if args.add_nodes:
+    if args.add_nodes is not None:
       params['add_nodes'] = args.add_nodes
     call_api(_url('network'), params, args.output)
 
   elif args.command == 'image':
     params['network_flavor'] = args.network_flavor
-    if args.add_color_nodes:
+    if args.add_color_nodes is not None:
       params['add_color_nodes'] = args.add_color_nodes
     call_api(_url('network', format_type=args.format), params, args.output)
 
   elif args.command == 'partners':
-    if args.limit:
+    if args.limit is not None:
       params['limit'] = args.limit
+    if args.required_score is not None:
+      params['required_score'] = args.required_score
+    params['network_type'] = args.network_type
     call_api(_url('interaction_partners'), params, args.output)
 
   elif args.command == 'homology-best':

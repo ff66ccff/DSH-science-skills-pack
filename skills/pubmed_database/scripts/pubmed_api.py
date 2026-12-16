@@ -27,7 +27,7 @@ Usage:
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#   "polite-http",
+#   "polite-http>=0.1.4",
 #   "python-dotenv",
 # ]
 # ///
@@ -123,13 +123,25 @@ def _get(url, params=None, *, raw=False, client=None):
 
 
 def _post(url, params):
-  """POST request with retry logic and rate limiting."""
+  """POST request with retry logic and rate limiting.
+
+  `api_key` goes in the URL query rather than the body: in Antigravity the
+  variable holds a placeholder that is only swapped for the real key in the
+  URL and headers.
+  """
+  params = dict(params)
+  api_key = params.pop("api_key", None)
+  if api_key:
+    url = url + "?" + urllib.parse.urlencode({"api_key": api_key})
   try:
     data_bytes = urllib.parse.urlencode(params).encode("utf-8")
     resp = get_eutils_client().fetch(url, method="POST", data=data_bytes)
     return resp.text
   except http_client.HttpError as e:
-    return {"error": f"HTTP Error {e.status_code or 'Error'}", "endpoint": url}
+    return {
+        "error": f"HTTP Error {e.status_code or 'Error'}",
+        "endpoint": url.split("?")[0],
+    }
 
 
 def search_pubmed(

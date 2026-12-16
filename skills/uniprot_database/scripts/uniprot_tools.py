@@ -17,7 +17,7 @@
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#   "polite-http",
+#   "polite-http>=0.1.4",
 # ]
 # ///
 
@@ -26,10 +26,11 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import os
 import re
 import sys
 import time
-from typing import Any, Iterator
+from typing import Any, Iterator, TextIO
 import urllib.parse
 
 from polite_http import http_client
@@ -270,7 +271,7 @@ def run_id_mapping(ids: list[str], from_db: str, to_db: str) -> dict[str, Any]:
       break
     if job_status == "FAILED":
       raise UniProtError(f"ID mapping job failed: {status_resp.get('errors')}")
-    print(f"ID Mapping Job status: {job_status}")
+    print(f"ID Mapping Job status: {job_status}", file=sys.stderr)
     time.sleep(2)
 
   # 3. Get results (if not already fetched during status poll)
@@ -324,12 +325,84 @@ def stream_results(
   print(f"Total fetched lines: {fetched_count}", file=sys.stderr)
 
 
-if __name__ == "__main__":
+def _open_output_file(path: str) -> TextIO:
+  parent = os.path.dirname(path)
+  if parent:
+    os.makedirs(parent, exist_ok=True)
+  return open(path, "w", encoding="utf-8")
+
+
+def _validate_output_path(path: str) -> str | None:
+  """Return an error string if `-o`/`--output` is empty or points to a dir."""
+  if not path.strip():
+    return "Invalid --output path: value must not be empty or whitespace."
+  seps = tuple(s for s in (os.sep, os.altsep) if s)
+  if (
+      path.endswith(seps)
+      or os.path.basename(path) in (".", "..")
+      or os.path.isdir(path)
+  ):
+    return (
+        f"Invalid --output path {path!r}: expected a file path, not a"
+        " directory."
+    )
+  return None
+
+
+def _write_lines(lines: Iterator[str], output_path: str | None) -> None:
+  """Write lines lazily so immediate fetch failures leave `-o` untouched."""
+  fh = None
+  try:
+    for line in lines:
+      if fh is None:
+        fh = (
+            _open_output_file(output_path)
+            if output_path is not None
+            else sys.stdout
+        )
+      print(line, file=fh)
+    if fh is None and output_path is not None:
+      fh = _open_output_file(output_path)
+  finally:
+    if fh is not None and fh is not sys.stdout:
+      fh.close()
+
+
+def _merge_json_pages(pages: list[Any]) -> Any:
+  """Merge paginated UniProt JSON dicts into one valid JSON document."""
+  if not pages:
+    return {"results": []}
+  if len(pages) == 1:
+    return pages[0]
+  if all(
+      isinstance(p, dict) and isinstance(p.get("results"), list) for p in pages
+  ):
+    merged = dict(pages[0])
+    combined = []
+    for p in pages:
+      combined.extend(p["results"])
+    merged["results"] = combined
+    return merged
+  return pages
+
+
+def main(argv: list[str] | None = None) -> None:
+  """Parse CLI arguments and run the requested UniProt subcommand."""
+  output_parent = argparse.ArgumentParser(add_help=False)
+  output_parent.add_argument(
+      "-o",
+      "--output",
+      default=None,
+      help="Write output to this file path instead of stdout",
+  )
+
   parser = argparse.ArgumentParser(description=__doc__)
   subparsers = parser.add_subparsers(dest="command")
 
   # Search command
-  s_parser = subparsers.add_parser("search", help="Search proteins")
+  s_parser = subparsers.add_parser(
+      "search", parents=[output_parent], help="Search proteins"
+  )
   s_parser.add_argument("query", help="Query string")
   s_parser.add_argument(
       "--dataset",
@@ -343,7 +416,9 @@ if __name__ == "__main__":
   s_parser.add_argument("--fields")
 
   # Get command
-  g_parser = subparsers.add_parser("get", help="Get protein entry")
+  g_parser = subparsers.add_parser(
+      "get", parents=[output_parent], help="Get protein entry"
+  )
   g_parser.add_argument("accession")
   g_parser.add_argument(
       "--dataset",
@@ -353,13 +428,17 @@ if __name__ == "__main__":
   g_parser.add_argument("--format", default="json")
 
   # Map command
-  m_parser = subparsers.add_parser("map", help="Map IDs")
+  m_parser = subparsers.add_parser(
+      "map", parents=[output_parent], help="Map IDs"
+  )
   m_parser.add_argument("ids", help="Comma-separated IDs")
   m_parser.add_argument("--from_db", required=True)
   m_parser.add_argument("--to_db", required=True)
 
   # Count command
-  c_parser = subparsers.add_parser("count", help="Count results for a query")
+  c_parser = subparsers.add_parser(
+      "count", parents=[output_parent], help="Count results for a query"
+  )
   c_parser.add_argument("query")
   c_parser.add_argument(
       "--dataset",
@@ -368,12 +447,15 @@ if __name__ == "__main__":
   )
 
   # SPARQL command
-  sp_parser = subparsers.add_parser("sparql", help="Run SPARQL query")
+  sp_parser = subparsers.add_parser(
+      "sparql", parents=[output_parent], help="Run SPARQL query"
+  )
   sp_parser.add_argument("query")
 
   # Stream command
   st_parser = subparsers.add_parser(
       "stream",
+      parents=[output_parent],
       help="Stream ALL results for a bulk query (up to 10M entries, no limit)",
   )
   st_parser.add_argument("query")
@@ -385,7 +467,11 @@ if __name__ == "__main__":
   st_parser.add_argument("--format", default="tsv")
   st_parser.add_argument("--fields")
 
-  args = parser.parse_args()
+  args = parser.parse_args(argv)
+
+  if not args.command:
+    parser.print_help()
+    return
 
   # Validate that --format is lowercase (UniProt API requires lowercase).
   if hasattr(args, "format") and args.format != args.format.lower():
@@ -394,6 +480,11 @@ if __name__ == "__main__":
         f" (e.g. 'json', 'tsv', 'fasta'). Got '{args.format}',"
         f" did you mean '{args.format.lower()}'?"
     )
+
+  if args.output is not None:
+    out_err = _validate_output_path(args.output)
+    if out_err:
+      parser.error(out_err)
 
   if args.command == "search":
     search_fields = args.fields.split(",") if args.fields else None
@@ -404,44 +495,44 @@ if __name__ == "__main__":
         limit=args.limit,
         fields=search_fields,
     )
-    for page in result_iterator:
-      if args.format == "json":
-        print(json.dumps(page, indent=2))
-      else:
-        print(page)
+    if args.format == "json":
+      merged = _merge_json_pages(list(result_iterator))
+      _write_lines(iter([json.dumps(merged, indent=2)]), args.output)
+    else:
+      _write_lines((str(page) for page in result_iterator), args.output)
   elif args.command == "get":
     result = get_entry(
         args.accession,
         args.dataset,
         output_format=args.format,
     )
-    if args.format == "json":
-      print(json.dumps(result, indent=2))
-    else:
-      print(result)
-  elif args.command == "count":
-    print(get_count(args.query, args.dataset))
-  elif args.command == "map":
-    print(
-        json.dumps(
-            run_id_mapping(
-                args.ids.split(","),
-                args.from_db,
-                args.to_db,
-            ),
-            indent=2,
-        )
+    text = (
+        json.dumps(result, indent=2) if args.format == "json" else str(result)
     )
+    _write_lines(iter([text]), args.output)
+  elif args.command == "count":
+    _write_lines(iter([str(get_count(args.query, args.dataset))]), args.output)
+  elif args.command == "map":
+    mapped = run_id_mapping(args.ids.split(","), args.from_db, args.to_db)
+    _write_lines(iter([json.dumps(mapped, indent=2)]), args.output)
   elif args.command == "sparql":
-    print(json.dumps(sparql_query(args.query), indent=2))
+    res = sparql_query(args.query)
+    _write_lines(iter([json.dumps(res, indent=2)]), args.output)
   elif args.command == "stream":
     stream_fields = args.fields.split(",") if args.fields else None
-    for row in stream_results(
-        args.query,
-        args.dataset,
-        output_format=args.format,
-        fields=stream_fields,
-    ):
-      print(row)
-  elif not args.command:
-    parser.print_help()
+    _write_lines(
+        stream_results(
+            args.query,
+            args.dataset,
+            output_format=args.format,
+            fields=stream_fields,
+        ),
+        args.output,
+    )
+
+  if args.output is not None:
+    print(f"Output written to {args.output}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+  main()

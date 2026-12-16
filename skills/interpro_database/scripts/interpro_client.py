@@ -17,7 +17,7 @@
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [
-#   "polite-http",
+#   "polite-http>=0.1.4",
 # ]
 # ///
 
@@ -167,7 +167,7 @@ def get_interpro_count(
   params_list = []
   if query_params:
     for k, v in query_params.items():
-      params_list.append(f"{k}={urllib.parse.quote_plus(v)}")
+      params_list.append(f"{k}={urllib.parse.quote_plus(str(v))}")
   if flags:
     for flag in flags:
       params_list.append(flag)
@@ -237,7 +237,7 @@ def fetch_interpro_data(
   params_list = []
   if query_params:
     for k, v in query_params.items():
-      params_list.append(f"{k}={urllib.parse.quote_plus(v)}")
+      params_list.append(f"{k}={urllib.parse.quote_plus(str(v))}")
   if flags:
     for flag in flags:
       params_list.append(flag)
